@@ -5,14 +5,13 @@ set -euo pipefail
 # Run as root on the Proxmox VE host:
 #   bash -c "$(curl -fsSL https://raw.githubusercontent.com/Mirvion/streamstash-lxc/main/streamstash.sh)"
 
-REPO_RAW="${REPO_RAW:-https://raw.githubusercontent.com/Mirvion/streamstash-lxc/main}"
+REPO_RAW="${REPO_RAW:-https://raw.githubusercontent.com/Mirvion/streamstash-lxc/refs/heads/main}"
 CTID="${CTID:-}"
 CT_HOSTNAME="${CT_HOSTNAME:-streamstash}"
 CORES="${CORES:-2}"
 RAM="${RAM:-2048}"
 SWAP="${SWAP:-512}"
 DISK_SIZE="${DISK_SIZE:-32}"
-PORT="${PORT:-18322}"
 BRIDGE="${BRIDGE:-vmbr0}"
 STORAGE="${STORAGE:-}"
 TEMPLATE_STORAGE="${TEMPLATE_STORAGE:-}"
@@ -36,11 +35,6 @@ if [[ -z "$CTID" ]]; then
   CTID="$(pvesh get /cluster/nextid | tr -d '"[:space:]')"
 fi
 [[ "$CTID" =~ ^[0-9]+$ ]] || fail "CTID must be a numeric container id."
-
-if ! [[ "$PORT" =~ ^[0-9]+$ ]] || (( 10#$PORT < 1 || 10#$PORT > 65535 )); then
-  fail "PORT must be a number between 1 and 65535."
-fi
-PORT="$((10#$PORT))"
 
 if pct status "$CTID" >/dev/null 2>&1; then
   fail "container $CTID already exists; set CTID to a free id."
@@ -99,13 +93,12 @@ done
 
 setup_script="$(mktemp)"
 update_script="$(mktemp)"
-trap 'rm -f "$setup_script" "$update_script"' EXIT
+autologin_script="$(mktemp)"
+trap 'rm -f "$setup_script" "$update_script" "$autologin_script"' EXIT
 
 cat > "$setup_script" <<'SETUP'
 #!/usr/bin/env bash
 set -euo pipefail
-
-port="$1"
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
@@ -122,23 +115,14 @@ apt-get update
 apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 systemctl enable --now docker
 
-mkdir -p /etc/systemd/system/getty@tty1.service.d
-cat > /etc/systemd/system/getty@tty1.service.d/autologin.conf <<'EOF'
-[Service]
-ExecStart=
-ExecStart=-/sbin/agetty --autologin root --noclear %I $TERM
-EOF
-systemctl daemon-reload
-systemctl restart getty@tty1
-
 mkdir -p /opt/streamstash
-cat > /opt/streamstash/docker-compose.yml <<COMPOSE
+cat > /opt/streamstash/docker-compose.yml <<'COMPOSE'
 services:
   streamstash:
     image: ghcr.io/mirvion/streamstash:latest
     restart: unless-stopped
     ports:
-      - "${port}:18322"
+      - "18322:18322"
     volumes:
       - streamstash-data:/data
 
@@ -151,17 +135,20 @@ docker compose -f /opt/streamstash/docker-compose.yml up -d
 SETUP
 
 curl -fsSL "${REPO_RAW}/update.sh" -o "$update_script"
+curl -fsSL "${REPO_RAW}/console-autologin.sh" -o "$autologin_script"
 
 pct push "$CTID" "$setup_script" /tmp/streamstash-setup.sh --perms 0755
+pct push "$CTID" "$autologin_script" /tmp/streamstash-autologin.sh --perms 0755
 pct push "$CTID" "$update_script" /usr/local/bin/streamstash-update --perms 0755
 pct exec "$CTID" -- ln -sf /usr/local/bin/streamstash-update /usr/local/bin/update
-pct exec "$CTID" -- /tmp/streamstash-setup.sh "$PORT"
-pct exec "$CTID" -- rm -f /tmp/streamstash-setup.sh
+pct exec "$CTID" -- /tmp/streamstash-autologin.sh
+pct exec "$CTID" -- /tmp/streamstash-setup.sh
+pct exec "$CTID" -- rm -f /tmp/streamstash-setup.sh /tmp/streamstash-autologin.sh
 
 ip_address="$(pct exec "$CTID" -- hostname -I | awk '{ print $1 }')"
 
 echo
 echo "StreamStash is installed in container $CTID."
-echo "Open: http://${ip_address}:${PORT}"
+echo "Open: http://${ip_address}:18322"
 echo "Update from the Proxmox host: pct exec $CTID -- update"
 echo "Or inside the container:       update"
