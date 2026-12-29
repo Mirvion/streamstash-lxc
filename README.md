@@ -52,7 +52,7 @@ From the Proxmox host:
 pct exec <ctid> -- update
 ```
 
-Or enter the container and run:
+Or open the container console in the Proxmox web UI (it auto-logs in as root) and run:
 
 ```bash
 update
@@ -73,6 +73,13 @@ container. `streamstash-update` is installed as an alias. The container is confi
   Settings > Videos.
 - The selected `PORT` is written to `/opt/streamstash/docker-compose.yml`; to change it
   later, edit the host side of the `ports` mapping there and run `update`.
+
+## Console access
+
+The installer configures root auto-login on the container's `tty1`, so the Proxmox web UI
+Console opens directly to a root shell (no password prompt). Anyone with access to the
+Proxmox console already controls the container; the app itself still has no authentication
+and must stay LAN-only.
 
 ## Uninstall
 

@@ -122,6 +122,15 @@ apt-get update
 apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 systemctl enable --now docker
 
+mkdir -p /etc/systemd/system/getty@tty1.service.d
+cat > /etc/systemd/system/getty@tty1.service.d/autologin.conf <<'EOF'
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin root --noclear %I $TERM
+EOF
+systemctl daemon-reload
+systemctl restart getty@tty1
+
 mkdir -p /opt/streamstash
 cat > /opt/streamstash/docker-compose.yml <<COMPOSE
 services:
