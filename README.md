@@ -12,7 +12,7 @@ port `18322` to the internet.
 Run as root on the Proxmox VE host:
 
 ```bash
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/Mirvion/streamstash-lxc/main/streamstash.sh)"
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Mirvion/streamstash-lxc/refs/heads/main/streamstash.sh)"
 ```
 
 The script picks the next free container ID, creates an unprivileged Debian container with
@@ -27,7 +27,7 @@ port `18322`.
 Set any of these before the command:
 
 ```bash
-CTID=105 RAM=4096 DISK_SIZE=100 PORT=18323 bash -c "$(curl -fsSL https://raw.githubusercontent.com/Mirvion/streamstash-lxc/main/streamstash.sh)"
+CTID=105 RAM=4096 DISK_SIZE=100 PORT=18323 bash -c "$(curl -fsSL https://raw.githubusercontent.com/Mirvion/streamstash-lxc/refs/heads/main/streamstash.sh)"
 ```
 
 | Variable | Default | Description |
