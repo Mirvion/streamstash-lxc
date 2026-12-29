@@ -19,14 +19,15 @@ The script picks the next free container ID, creates an unprivileged Debian cont
 `nesting=1,keyctl=1` (required for Docker), installs Docker Engine and Compose, and starts
 StreamStash on port `18322`. When it finishes it prints the URL to open.
 
-Default resources: 2 cores, 2048 MB RAM, 512 MB swap, 32 GB disk, DHCP on `vmbr0`.
+Default resources: 2 cores, 2048 MB RAM, 512 MB swap, 32 GB disk, DHCP on `vmbr0`, host
+port `18322`.
 
 ## Options
 
 Set any of these before the command:
 
 ```bash
-CTID=105 RAM=4096 DISK_SIZE=100 bash -c "$(curl -fsSL https://raw.githubusercontent.com/Mirvion/streamstash-lxc/main/streamstash.sh)"
+CTID=105 RAM=4096 DISK_SIZE=100 PORT=18323 bash -c "$(curl -fsSL https://raw.githubusercontent.com/Mirvion/streamstash-lxc/main/streamstash.sh)"
 ```
 
 | Variable | Default | Description |
@@ -37,6 +38,7 @@ CTID=105 RAM=4096 DISK_SIZE=100 bash -c "$(curl -fsSL https://raw.githubusercont
 | `RAM` | `2048` | Memory in MB |
 | `SWAP` | `512` | Swap in MB |
 | `DISK_SIZE` | `32` | Root disk size in GB |
+| `PORT` | `18322` | Host port exposed for the web UI |
 | `BRIDGE` | `vmbr0` | Network bridge |
 | `STORAGE` | first active `rootdir` storage | Storage for the container disk |
 | `TEMPLATE_STORAGE` | first active `vztmpl` storage | Storage for the Debian template |
@@ -69,6 +71,8 @@ container. `streamstash-update` is installed as an alias. The container is confi
   `pct set <ctid> -mp0 /mnt/recordings,mp=/mnt/recordings`), bind-mount it in
   `/opt/streamstash/docker-compose.yml`, run `update`, then set the path in
   Settings > Videos.
+- The selected `PORT` is written to `/opt/streamstash/docker-compose.yml`; to change it
+  later, edit the host side of the `ports` mapping there and run `update`.
 
 ## Uninstall
 
