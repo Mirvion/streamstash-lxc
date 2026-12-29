@@ -6,7 +6,7 @@ set -euo pipefail
 #   bash -c "$(curl -fsSL https://raw.githubusercontent.com/Mirvion/streamstash-lxc/main/streamstash.sh)"
 
 REPO_RAW="${REPO_RAW:-https://raw.githubusercontent.com/Mirvion/streamstash-lxc/main}"
-CTID="${CTID:-$(pct nextid)}"
+CTID="${CTID:-}"
 CT_HOSTNAME="${CT_HOSTNAME:-streamstash}"
 CORES="${CORES:-2}"
 RAM="${RAM:-2048}"
@@ -28,8 +28,14 @@ if [[ "${EUID}" -ne 0 ]]; then
 fi
 
 command -v pct >/dev/null 2>&1 || fail "Proxmox VE tools (pct) not found."
+command -v pvesh >/dev/null 2>&1 || fail "Proxmox VE tools (pvesh) not found."
 command -v pveam >/dev/null 2>&1 || fail "Proxmox VE tools (pveam) not found."
 command -v pvesm >/dev/null 2>&1 || fail "Proxmox VE tools (pvesm) not found."
+
+if [[ -z "$CTID" ]]; then
+  CTID="$(pvesh get /cluster/nextid | tr -d '"[:space:]')"
+fi
+[[ "$CTID" =~ ^[0-9]+$ ]] || fail "CTID must be a numeric container id."
 
 if ! [[ "$PORT" =~ ^[0-9]+$ ]] || (( 10#$PORT < 1 || 10#$PORT > 65535 )); then
   fail "PORT must be a number between 1 and 65535."
